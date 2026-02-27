@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Valdaria Government Org Chart — TTX</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0e1621;
+    color: #cdd6e0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    background: linear-gradient(135deg, #1a2535, #111e2e);
+    border: 1px solid #2a3d52;
+    border-bottom: 2px solid #3a5a80;
+    border-radius: 8px 8px 0 0;
+    padding: 14px 22px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .page-header h1 {
+    font-size: 1.15rem;
+    color: #7aaad0;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .page-header .sub {
+    font-size: 0.7rem;
+    color: #3a5a78;
+    margin-top: 3px;
+    letter-spacing: 0.08em;
+  }
+  .badge {
+    background: #1a2a40;
+    border: 1px solid #2a4060;
+    color: #5a8ab0;
+    font-size: 0.68rem;
+    padding: 3px 10px;
+    border-radius: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  .section-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #4a6a8a;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 14px;
+    background: #3a6a9a;
+    border-radius: 2px;
+  }
+
+  /* ORG CHART */
+  .org-container {
+    background: #111a28;
+    border: 1px solid #1e3048;
+    border-radius: 8px;
+    padding: 24px 16px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+
+  .org-level {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    position: relative;
+  }
+
+  /* Connector lines */
+  .connector-v {
+    width: 2px;
+    background: #2a4060;
+    margin: 0 auto;
+  }
+  .connector-h-row {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 0;
+  }
+  .connector-h-line {
+    position: absolute;
+    top: 0;
+    height: 2px;
+    background: #2a4060;
+  }
+
+  /* Org boxes */
+  .org-box {
+    border-radius: 8px;
+    padding: 12px 16px;
+    min-width: 140px;
+    max-width: 200px;
+    text-align: center;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.08);
+    flex-shrink: 0;
+  }
+  .org-box .box-icon { font-size: 1.4rem; margin-bottom: 6px; }
+  .org-box .box-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 3px;
+    line-height: 1.3;
+  }
+  .org-box .box-sub {
+    font-size: 0.68rem;
+    opacity: 0.75;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .org-box .box-auth {
+    font-size: 0.64rem;
+    opacity: 0.65;
+    line-height: 1.5;
+    text-align: left;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 6px;
+    margin-top: 4px;
+  }
+
+  /* Specific box colors */
+  .box-president {
+    background: linear-gradient(135deg, #2a3560, #1a2540);
+    color: #b0c8f0;
+    border-color: #4a6aaa;
+    min-width: 200px;
+  }
+  .box-admin {
+    background: linear-gradient(135deg, #1e3a50, #142838);
+    color: #90bcd8;
+    border-color: #2a5a7a;
+  }
+  .box-ncmc {
+    background: linear-gradient(135deg, #2a4530, #1a3020);
+    color: #80d090;
+    border-color: #3a7a4a;
+    box-shadow: 0 0 16px rgba(60,180,80,0.2);
+    min-width: 200px;
+  }
+  .box-bg {
+    background: linear-gradient(135deg, #3a2a10, #281e08);
+    color: #d0a060;
+    border-color: #8a6020;
+  }
+  .box-af {
+    background: linear-gradient(135deg, #2a1a30, #1e1228);
+    color: #c090e0;
+    border-color: #6a3a8a;
+  }
+  .box-police {
+    background: linear-gradient(135deg, #1a2a40, #101e30);
+    color: #80a8d0;
+    border-color: #2a5a7a;
+  }
+  .box-ndma {
+    background: linear-gradient(135deg, #102030, #081828);
+    color: #60a0c8;
+    border-color: #1a4a70;
+  }
+  .box-intel {
+    background: linear-gradient(135deg, #201a10, #181208);
+    color: #c0a050;
+    border-color: #6a5020;
+  }
+
+  /* SVG org chart */
+  .org-svg { width: 100%; min-width: 700px; height: auto; display: block; }
+
+  /* Agency info table */
+  .agency-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+    font-size: 0.75rem;
+  }
+  .agency-table th {
+    background: #1a2535;
+    color: #5a8ab0;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 8px 12px;
+    border-bottom: 2px solid #2a3d52;
+    text-align: left;
+    font-size: 0.68rem;
+  }
+  .agency-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #1a2a3a;
+    color: #6a8aaa;
+    vertical-align: top;
+  }
+  .agency-table tr:hover td { background: #131e2e; }
+  .agency-table .agency-name { color: #90b8d8; font-weight: 600; }
+  .agency-table .swatch {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* Gaps section */
+  .gaps-section {
+    background: #1a2535;
+    border: 1px solid #2a3d52;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .gap-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .gap-card {
+    background: #131e2e;
+    border: 1px solid #2a1a1a;
+    border-left: 3px solid #a03030;
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+  .gap-title {
+    font-size: 0.78rem;
+    color: #c06060;
+    font-weight: 600;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gap-desc {
+    font-size: 0.7rem;
+    color: #4a3a3a;
+    line-height: 1.5;
+  }
+
+  /* NCMC highlight box */
+  .ncmc-box {
+    background: #0e2018;
+    border: 1px solid #2a5a30;
+    border-left: 4px solid #40a050;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+  .ncmc-box h3 { color: #60c070; font-size: 0.9rem; margin-bottom: 8px; }
+  .ncmc-box p { font-size: 0.73rem; color: #3a6a48; line-height: 1.6; margin-bottom: 6px; }
+  .ncmc-members {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .ncmc-member {
+    background: #0a1810;
+    border: 1px solid #2a5a30;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 0.7rem;
+    color: #50a060;
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>Valdaria Government — National Security Structure</h1>
+    <div class="sub">INTERAGENCY COORDINATION CHART &nbsp;|&nbsp; TTX REFERENCE DOCUMENT</div>
+  </div>
+  <span class="badge">EXERCISE ONLY</span>
+</div>
+
+<!-- ORG CHART SVG -->
+<div class="section-label">Organizational Chart — National Security Agencies</div>
+<div class="org-container">
+  <svg class="org-svg" viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="pres-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#2a3560"/>
+        <stop offset="100%" style="stop-color:#1a2540"/>
+      </linearGradient>
+      <linearGradient id="admin-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#1e3a50"/>
+        <stop offset="100%" style="stop-color:#142838"/>
+      </linearGradient>
+      <linearGradient id="ncmc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#2a4530"/>
+        <stop offset="100%" style="stop-color:#1a3020"/>
+      </linearGradient>
+      <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#3a2a10"/>
+        <stop offset="100%" style="stop-color:#281e08"/>
+      </linearGradient>
+      <linearGradient id="af-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#2a1a30"/>
+        <stop offset="100%" style="stop-color:#1e1228"/>
+      </linearGradient>
+      <linearGradient id="police-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#1a2a40"/>
+        <stop offset="100%" style="stop-color:#101e30"/>
+      </linearGradient>
+      <linearGradient id="ndma-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#102030"/>
+        <stop offset="100%" style="stop-color:#081828"/>
+      </linearGradient>
+      <linearGradient id="intel-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#201a10"/>
+        <stop offset="100%" style="stop-color:#181208"/>
+      </linearGradient>
+      <filter id="box-glow">
+        <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000" flood-opacity="0.4"/>
+      </filter>
+      <filter id="ncmc-glow">
+        <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#40c060" flood-opacity="0.3"/>
+      </filter>
+    </defs>
+
+    <rect width="800" height="520" fill="#0a1520"/>
+
+    <!-- ====== PRESIDENT ====== -->
+    <rect x="280" y="20" width="240" height="80" rx="8" fill="url(#pres-grad)" stroke="#4a6aaa" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="400" y="48" text-anchor="middle" font-size="13" fill="#c0d8f8" font-family="Arial" font-weight="700">🏛 PRESIDENT</text>
+    <text x="400" y="64" text-anchor="middle" font-size="10" fill="#7090c0" font-family="Arial">Republic of Valdaria</text>
+    <text x="400" y="78" text-anchor="middle" font-size="9" fill="#4a6a9a" font-family="Arial">Supreme Command Authority</text>
+
+    <!-- President → Admin (vertical connector) -->
+    <line x1="400" y1="100" x2="400" y2="130" stroke="#2a4060" stroke-width="2"/>
+
+    <!-- ====== PRESIDENTIAL ADMIN OFFICE ====== -->
+    <rect x="280" y="130" width="240" height="60" rx="8" fill="url(#admin-grad)" stroke="#2a5a7a" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="400" y="153" text-anchor="middle" font-size="11" fill="#80b8d8" font-family="Arial" font-weight="700">Presidential Admin Office</text>
+    <text x="400" y="168" text-anchor="middle" font-size="9" fill="#3a6a88" font-family="Arial">National Security Coordination</text>
+    <text x="400" y="181" text-anchor="middle" font-size="9" fill="#2a5070" font-family="Arial">Policy · Tasking · Liaison</text>
+
+    <!-- Admin → NCMC + 5 agencies vertical connector -->
+    <line x1="400" y1="190" x2="400" y2="220" stroke="#2a4060" stroke-width="2"/>
+
+    <!-- Horizontal connector bar at y=220 -->
+    <!-- spans from ~80 to ~720 -->
+    <line x1="80" y1="220" x2="720" y2="220" stroke="#2a4060" stroke-width="2"/>
+
+    <!-- Vertical drops to each agency -->
+    <!-- NCMC: x=80 -->
+    <!-- Border Guard: x=208 -->
+    <!-- Armed Forces: x=336 -->
+    <!-- National Police: x=464 -->
+    <!-- NDMA: x=592 -->
+    <!-- Intelligence: x=720 -->
+    <line x1="80"  y1="220" x2="80"  y2="250" stroke="#2a4060" stroke-width="2"/>
+    <line x1="208" y1="220" x2="208" y2="250" stroke="#2a4060" stroke-width="2"/>
+    <line x1="336" y1="220" x2="336" y2="250" stroke="#2a4060" stroke-width="2"/>
+    <line x1="464" y1="220" x2="464" y2="250" stroke="#2a4060" stroke-width="2"/>
+    <line x1="592" y1="220" x2="592" y2="250" stroke="#2a4060" stroke-width="2"/>
+    <line x1="720" y1="220" x2="720" y2="250" stroke="#2a4060" stroke-width="2"/>
+
+    <!-- ====== NCMC ====== (x center=80) -->
+    <rect x="20" y="250" width="120" height="120" rx="8" fill="url(#ncmc-grad)" stroke="#3a8050" stroke-width="2" filter="url(#ncmc-glow)"/>
+    <text x="80" y="276" text-anchor="middle" font-size="11" fill="#70d080" font-family="Arial" font-weight="700">NCMC</text>
+    <text x="80" y="290" text-anchor="middle" font-size="8.5" fill="#50a060" font-family="Arial">Nat'l Crisis</text>
+    <text x="80" y="302" text-anchor="middle" font-size="8.5" fill="#50a060" font-family="Arial">Mgmt Committee</text>
+    <text x="80" y="318" text-anchor="middle" font-size="8" fill="#3a7048" font-family="Arial">⭐ COORDINATION</text>
+    <text x="80" y="330" text-anchor="middle" font-size="8" fill="#3a7048" font-family="Arial">FORUM</text>
+    <text x="80" y="346" text-anchor="middle" font-size="8" fill="#2a5038" font-family="Arial">All-agency chair</text>
+    <text x="80" y="358" text-anchor="middle" font-size="8" fill="#2a5038" font-family="Arial">by Presidential decree</text>
+
+    <!-- NCMC glow ring -->
+    <rect x="18" y="248" width="124" height="124" rx="10" fill="none" stroke="#40c060" stroke-width="1" stroke-dasharray="5,4" opacity="0.4"/>
+
+    <!-- ====== BORDER GUARD SERVICE ====== (x center=208) -->
+    <rect x="148" y="250" width="120" height="130" rx="8" fill="url(#bg-grad)" stroke="#7a5018" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="208" y="272" text-anchor="middle" font-size="10" fill="#d8a050" font-family="Arial" font-weight="700">🛡 Border Guard</text>
+    <text x="208" y="285" text-anchor="middle" font-size="8.5" fill="#d8a050" font-family="Arial">Service (BGS)</text>
+    <line x1="155" y1="293" x2="261" y2="293" stroke="#5a3810" stroke-width="0.5"/>
+    <text x="208" y="305" text-anchor="middle" font-size="8" fill="#8a6028" font-family="Arial">• Border security</text>
+    <text x="208" y="317" text-anchor="middle" font-size="8" fill="#8a6028" font-family="Arial">• Customs enforcement</text>
+    <text x="208" y="329" text-anchor="middle" font-size="8" fill="#8a6028" font-family="Arial">• Intel collection</text>
+    <text x="208" y="341" text-anchor="middle" font-size="8" fill="#8a6028" font-family="Arial">• ISR tasking request</text>
+    <text x="208" y="360" text-anchor="middle" font-size="8" fill="#5a3808" font-family="Arial">Reports to:</text>
+    <text x="208" y="372" text-anchor="middle" font-size="8" fill="#5a3808" font-family="Arial">Interior Ministry</text>
+
+    <!-- ====== ARMED FORCES ====== (x center=336) -->
+    <rect x="276" y="250" width="120" height="130" rx="8" fill="url(#af-grad)" stroke="#5a2a7a" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="336" y="272" text-anchor="middle" font-size="10" fill="#c080e0" font-family="Arial" font-weight="700">⚔ Armed Forces</text>
+    <text x="336" y="285" text-anchor="middle" font-size="8.5" fill="#c080e0" font-family="Arial">of Valdaria (VAF)</text>
+    <line x1="283" y1="293" x2="389" y2="293" stroke="#3a1a50" stroke-width="0.5"/>
+    <text x="336" y="305" text-anchor="middle" font-size="8" fill="#7a50a8" font-family="Arial">• Territorial defense</text>
+    <text x="336" y="317" text-anchor="middle" font-size="8" fill="#7a50a8" font-family="Arial">• AC-208 ownership</text>
+    <text x="336" y="329" text-anchor="middle" font-size="8" fill="#7a50a8" font-family="Arial">• Sector patrol</text>
+    <text x="336" y="341" text-anchor="middle" font-size="8" fill="#7a50a8" font-family="Arial">• QRF capability</text>
+    <text x="336" y="360" text-anchor="middle" font-size="8" fill="#4a2a68" font-family="Arial">Reports to:</text>
+    <text x="336" y="372" text-anchor="middle" font-size="8" fill="#4a2a68" font-family="Arial">President / DefMin</text>
+
+    <!-- ====== NATIONAL POLICE ====== (x center=464) -->
+    <rect x="404" y="250" width="120" height="130" rx="8" fill="url(#police-grad)" stroke="#1a4a6a" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="464" y="272" text-anchor="middle" font-size="10" fill="#70a8d0" font-family="Arial" font-weight="700">👮 National Police</text>
+    <text x="464" y="285" text-anchor="middle" font-size="8.5" fill="#70a8d0" font-family="Arial">Service (NPS)</text>
+    <line x1="411" y1="293" x2="517" y2="293" stroke="#1a3a58" stroke-width="0.5"/>
+    <text x="464" y="305" text-anchor="middle" font-size="8" fill="#4a7aa0" font-family="Arial">• Law enforcement</text>
+    <text x="464" y="317" text-anchor="middle" font-size="8" fill="#4a7aa0" font-family="Arial">• Anti-trafficking</text>
+    <text x="464" y="329" text-anchor="middle" font-size="8" fill="#4a7aa0" font-family="Arial">• Interdiction ops</text>
+    <text x="464" y="341" text-anchor="middle" font-size="8" fill="#4a7aa0" font-family="Arial">• Intel sharing</text>
+    <text x="464" y="360" text-anchor="middle" font-size="8" fill="#2a5878" font-family="Arial">Reports to:</text>
+    <text x="464" y="372" text-anchor="middle" font-size="8" fill="#2a5878" font-family="Arial">Interior Ministry</text>
+
+    <!-- ====== NDMA ====== (x center=592) -->
+    <rect x="532" y="250" width="120" height="130" rx="8" fill="url(#ndma-grad)" stroke="#1a3a60" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="592" y="272" text-anchor="middle" font-size="10" fill="#50a0c8" font-family="Arial" font-weight="700">🌊 NDMA</text>
+    <text x="592" y="285" text-anchor="middle" font-size="8.5" fill="#50a0c8" font-family="Arial">Disaster Mgmt Auth.</text>
+    <line x1="539" y1="293" x2="645" y2="293" stroke="#0a2840" stroke-width="0.5"/>
+    <text x="592" y="305" text-anchor="middle" font-size="8" fill="#2a7898" font-family="Arial">• Disaster response</text>
+    <text x="592" y="317" text-anchor="middle" font-size="8" fill="#2a7898" font-family="Arial">• Flood monitoring</text>
+    <text x="592" y="329" text-anchor="middle" font-size="8" fill="#2a7898" font-family="Arial">• CASEVAC coord.</text>
+    <text x="592" y="341" text-anchor="middle" font-size="8" fill="#2a7898" font-family="Arial">• Aviation tasking</text>
+    <text x="592" y="360" text-anchor="middle" font-size="8" fill="#1a5070" font-family="Arial">Reports to:</text>
+    <text x="592" y="372" text-anchor="middle" font-size="8" fill="#1a5070" font-family="Arial">Prime Minister</text>
+
+    <!-- ====== INTELLIGENCE SERVICE ====== (x center=720) -->
+    <rect x="660" y="250" width="120" height="130" rx="8" fill="url(#intel-grad)" stroke="#5a4018" stroke-width="1.5" filter="url(#box-glow)"/>
+    <text x="720" y="272" text-anchor="middle" font-size="10" fill="#c0a040" font-family="Arial" font-weight="700">🔍 Intelligence</text>
+    <text x="720" y="285" text-anchor="middle" font-size="8.5" fill="#c0a040" font-family="Arial">Service (VIS)</text>
+    <line x1="667" y1="293" x2="773" y2="293" stroke="#381808" stroke-width="0.5"/>
+    <text x="720" y="305" text-anchor="middle" font-size="8" fill="#806020" font-family="Arial">• Foreign intel</text>
+    <text x="720" y="317" text-anchor="middle" font-size="8" fill="#806020" font-family="Arial">• Threat assessment</text>
+    <text x="720" y="329" text-anchor="middle" font-size="8" fill="#806020" font-family="Arial">• Counterintel</text>
+    <text x="720" y="341" text-anchor="middle" font-size="8" fill="#806020" font-family="Arial">• NCMC briefings</text>
+    <text x="720" y="360" text-anchor="middle" font-size="8" fill="#503010" font-family="Arial">Reports to:</text>
+    <text x="720" y="372" text-anchor="middle" font-size="8" fill="#503010" font-family="Arial">President (direct)</text>
+
+    <!-- ====== NCMC Coordination Lines (dashed) ====== -->
+    <!-- NCMC to Border Guard -->
+    <line x1="140" y1="310" x2="148" y2="310" stroke="#3a8050" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <!-- NCMC to Armed Forces -->
+    <path d="M 80,370 Q 80,410 336,410 Q 336,390 336,380" fill="none" stroke="#3a8050" stroke-width="1" stroke-dasharray="3,3" opacity="0.5"/>
+    <!-- NCMC to Police -->
+    <path d="M 80,370 Q 80,420 464,420 Q 464,395 464,380" fill="none" stroke="#3a8050" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+    <!-- NCMC to NDMA -->
+    <path d="M 80,370 Q 80,430 592,430 Q 592,395 592,380" fill="none" stroke="#3a8050" stroke-width="1" stroke-dasharray="3,3" opacity="0.35"/>
+
+    <!-- Coordination Forum label -->
+    <text x="400" y="445" text-anchor="middle" font-size="9" fill="#3a6048" font-family="Arial" font-style="italic">─ ─ NCMC Coordination Lines (interagency, not command)</text>
+
+    <!-- ====== GAP MARKERS ====== -->
+    <!-- Gap 1: BGS ↔ AF (no formal line) -->
+    <text x="272" y="490" text-anchor="middle" font-size="11" fill="#c03030">❌</text>
+    <text x="272" y="505" text-anchor="middle" font-size="8" fill="#803030" font-family="Arial">BGS↔AF gap</text>
+
+    <!-- Gap 2: BGS ↔ Intelligence -->
+    <text x="450" y="490" text-anchor="middle" font-size="11" fill="#c03030">❌</text>
+    <text x="450" y="505" text-anchor="middle" font-size="8" fill="#803030" font-family="Arial">BGS↔Intel gap</text>
+
+    <!-- Gap 3: NDMA ↔ AF (aviation authority) -->
+    <text x="650" y="490" text-anchor="middle" font-size="11" fill="#c03030">❌</text>
+    <text x="650" y="505" text-anchor="middle" font-size="8" fill="#803030" font-family="Arial">NDMA↔AF AC-208</text>
+
+    <!-- Labels -->
+    <text x="60" y="14" text-anchor="middle" font-size="9" fill="#2a5040" font-family="Arial" font-weight="600">⭐ NCMC</text>
+    <text x="400" y="14" text-anchor="middle" font-size="10" fill="#3a5878" font-family="Arial" letter-spacing="2">VALDARIA NATIONAL SECURITY ORGANIZATIONAL CHART</text>
+
+  </svg>
+</div>
+
+<!-- NCMC Highlight -->
+<div class="ncmc-box">
+  <h3>⭐ National Crisis Management Committee (NCMC) — Coordination Forum</h3>
+  <p>
+    The NCMC is Valdaria's primary interagency coordination mechanism for national security crises. Activated by
+    Presidential decree, it brings together senior representatives from all national security agencies under a
+    rotating chair. The NCMC does not have command authority — it coordinates and deconflicts agency actions,
+    and makes recommendations to the President.
+  </p>
+  <p>
+    <strong style="color:#50a060;">Key function in this exercise:</strong> The NCMC must coordinate AC-208 aviation tasking across competing agency demands, establish shared situational awareness, and develop integrated response options for Presidential approval.
+  </p>
+  <div class="ncmc-members">
+    <span class="ncmc-member">🏛 Presidential Rep (Chair)</span>
+    <span class="ncmc-member">🛡 Border Guard Director</span>
+    <span class="ncmc-member">⚔ Armed Forces Chief of Staff</span>
+    <span class="ncmc-member">👮 Police Commissioner</span>
+    <span class="ncmc-member">🌊 NDMA Director</span>
+    <span class="ncmc-member">🔍 Intelligence Director</span>
+  </div>
+</div>
+
+<!-- Agency Table -->
+<div class="section-label">Agency Authorities &amp; Responsibilities</div>
+<table class="agency-table">
+  <thead>
+    <tr>
+      <th>Agency</th>
+      <th>Primary Authority</th>
+      <th>Aviation Role</th>
+      <th>NCMC Role</th>
+      <th>Key Constraint</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="agency-name"><span class="swatch" style="background:#3a8050;"></span>NCMC</td>
+      <td>Presidential coordination decree</td>
+      <td>Recommends tasking priority to President</td>
+      <td>Convener &amp; coordinator</td>
+      <td>No command authority — advisory only</td>
+    </tr>
+    <tr>
+      <td class="agency-name"><span class="swatch" style="background:#8a6020;"></span>Border Guard Service</td>
+      <td>Border Security Act, Interior Ministry</td>
+      <td>Can request ISR support; no organic aviation</td>
+      <td>Primary demander — Karsk crisis</td>
+      <td>Cannot task AC-208 directly — must go through AF/NCMC</td>
+    </tr>
+    <tr>
+      <td class="agency-name"><span class="swatch" style="background:#5a2a7a;"></span>Armed Forces (VAF)</td>
+      <td>National Defense Act, President/DefMin</td>
+      <td>Owns and operates AC-208 fleet (VAL-01–04)</td>
+      <td>Provides aviation resources</td>
+      <td>Competing internal taskings; must get NCMC/Presidential authority to re-task</td>
+    </tr>
+    <tr>
+      <td class="agency-name"><span class="swatch" style="background:#1a4a6a;"></span>National Police</td>
+      <td>Criminal Code, Interior Ministry</td>
+      <td>Can request ground coordination; no aviation tasking authority</td>
+      <td>Anti-trafficking coordination</td>
+      <td>Jurisdiction limited to criminal matters; cannot direct military</td>
+    </tr>
+    <tr>
+      <td class="agency-name"><span class="swatch" style="background:#102030;"></span>NDMA</td>
+      <td>Disaster Management Act, Prime Minister</td>
+      <td>Has existing tasking for VAL-03 (flood monitoring)</td>
+      <td>Humanitarian resource broker</td>
+      <td>VAL-03 tasking predates current crisis; modification requires PM approval</td>
+    </tr>
+    <tr>
+      <td class="agency-name"><span class="swatch" style="background:#503010;"></span>Intelligence Service (VIS)</td>
+      <td>Intelligence Act, President (direct)</td>
+      <td>Consumer of ISR products; no tasking authority</td>
+      <td>Threat assessment provider</td>
+      <td>Information sharing restrictions with police and NDMA (legal firewall)</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- Coordination Gaps -->
+<div class="section-label">Identified Coordination Gaps</div>
+<div class="gaps-section">
+  <p style="font-size:0.73rem; color:#4a3a3a; margin-bottom:12px;">
+    The following structural gaps complicate NCMC coordination and are key discussion points for the tabletop exercise.
+  </p>
+  <div class="gap-grid">
+    <div class="gap-card">
+      <div class="gap-title">❌ No Shared Tasking Authority for AC-208</div>
+      <div class="gap-desc">No standing agreement governs how competing agency requests for AC-208 support are adjudicated. Each request goes through separate approval chains with no unified deconfliction mechanism. NCMC role in resolving this is unclear.</div>
+    </div>
+    <div class="gap-card">
+      <div class="gap-title">❌ BGS → VIS Intelligence Sharing Gap</div>
+      <div class="gap-desc">Border Guard Service collects tactical intelligence at border posts but has no formal sharing protocol with the Valdaria Intelligence Service. Duplication and gaps in the threat picture result. Legal authorities unclear.</div>
+    </div>
+    <div class="gap-card">
+      <div class="gap-title">❌ NDMA Pre-existing Aviation Commitment</div>
+      <div class="gap-desc">VAL-03 was tasked to NDMA before the current crisis emerged. Modifying this tasking requires Prime Minister approval — a separate chain from the President/NCMC track. No crisis re-prioritization protocol exists.</div>
+    </div>
+    <div class="gap-card">
+      <div class="gap-title">❌ Military ↔ Police Coordination Protocol</div>
+      <div class="gap-desc">Armed Forces and National Police have no formal protocol for joint operations in the border zone. Weapons smuggling interdiction requires military ISR and police arrest authority simultaneously, but no MOU governs this relationship.</div>
+    </div>
+    <div class="gap-card">
+      <div class="gap-title">❌ No Crisis Communications Standard</div>
+      <div class="gap-desc">Agencies use different classification regimes and communication systems. Real-time information sharing at NCMC is hampered by incompatible clearance levels and no common operating picture platform.</div>
+    </div>
+    <div class="gap-card">
+      <div class="gap-title">❌ Resource Prioritization Framework Absent</div>
+      <div class="gap-desc">Valdaria has no approved national prioritization framework for scarce security assets (aviation, communications, personnel) during compound crises. NCMC must negotiate rather than adjudicate, slowing response.</div>
+    </div>
+  </div>
+</div>
+
+<div style="font-size:0.68rem; color:#2a3a4a; text-align:center; margin-top:10px; letter-spacing:0.1em;">
+  VALDARIA TTX — ORGANIZATIONAL CHART — EXERCISE DOCUMENT — NOT FOR OPERATIONAL USE
+</div>
+
+</body>
+</html>

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AC-208 Fleet Capabilities — Valdaria TTX</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #111827;
+    color: #d1d5db;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  .page-header {
+    background: linear-gradient(135deg, #1e2a3a 0%, #142030 100%);
+    border: 1px solid #2a3d52;
+    border-bottom: 2px solid #3a6090;
+    border-radius: 8px 8px 0 0;
+    padding: 16px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .page-header h1 {
+    font-size: 1.25rem;
+    color: #7ab4e0;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .page-header .badge {
+    background: #1a3a20;
+    border: 1px solid #2a6030;
+    color: #60c060;
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 12px;
+    letter-spacing: 0.1em;
+  }
+  .page-header .badge.warning {
+    background: #3a2a10;
+    border-color: #806020;
+    color: #d0a040;
+  }
+
+  .section-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: #5a8ab0;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #1e3048;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    display: block;
+    width: 3px;
+    height: 14px;
+    background: #3a7ab0;
+    border-radius: 2px;
+  }
+
+  /* Fleet Cards */
+  .fleet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .aircraft-card {
+    background: #1a2535;
+    border: 1px solid #2a3d52;
+    border-radius: 8px;
+    padding: 14px;
+    position: relative;
+    transition: transform 0.15s;
+  }
+  .aircraft-card:hover { transform: translateY(-2px); }
+
+  .aircraft-card .tail-number {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #a8c4e0;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.05em;
+  }
+  .aircraft-card .aircraft-name {
+    font-size: 0.72rem;
+    color: #4a6a88;
+    margin-top: 2px;
+    margin-bottom: 10px;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .status-available { background: #1a3a20; color: #50c050; border: 1px solid #2a6030; }
+  .status-deployed  { background: #3a2010; color: #e08030; border: 1px solid #805020; }
+  .status-maintenance { background: #3a1a1a; color: #e05050; border: 1px solid #803030; }
+
+  .aircraft-card .ac-details {
+    margin-top: 10px;
+    font-size: 0.72rem;
+    color: #4a6a88;
+    line-height: 1.7;
+  }
+  .aircraft-card .ac-details strong { color: #7a9ab8; }
+
+  .status-indicator {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .ind-available { background: #40c040; box-shadow: 0 0 6px #40c040; }
+  .ind-deployed  { background: #e08030; box-shadow: 0 0 6px #e08030; }
+  .ind-maintenance { background: #e04040; box-shadow: 0 0 6px #e04040; }
+
+  /* Capability Cards */
+  .capability-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .capability-card {
+    background: #1a2535;
+    border: 1px solid #2a3d52;
+    border-top: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .cap-icon { font-size: 1.6rem; margin-bottom: 8px; }
+  .cap-title { font-size: 0.88rem; font-weight: 600; color: #a8c4e0; margin-bottom: 6px; }
+  .cap-desc { font-size: 0.73rem; color: #4a6a88; line-height: 1.6; margin-bottom: 10px; }
+  .cap-specs { font-size: 0.7rem; color: #5a8ab0; }
+  .cap-specs div { margin-bottom: 3px; }
+  .cap-specs strong { color: #7aaac8; }
+
+  /* Competing Demands */
+  .demands-table {
+    background: #1a2535;
+    border: 1px solid #2a3d52;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 28px;
+  }
+  .demand-row {
+    margin-bottom: 14px;
+  }
+  .demand-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .demand-agency {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #8aaec8;
+  }
+  .demand-meta {
+    font-size: 0.7rem;
+    color: #4a6a88;
+  }
+  .demand-bar-bg {
+    height: 16px;
+    background: #0f1a28;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #1e3048;
+  }
+  .demand-bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    transition: width 1s ease;
+  }
+  .demand-note {
+    font-size: 0.68rem;
+    color: #4a6a88;
+    margin-top: 3px;
+  }
+
+  /* Resource Allocation */
+  .allocation-section {
+    background: #1a2535;
+    border: 1px solid #2a3d52;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .allocation-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  .alloc-card {
+    background: #0f1a28;
+    border: 1px solid #1e3048;
+    border-radius: 6px;
+    padding: 12px;
+  }
+  .alloc-card h4 { font-size: 0.78rem; color: #7aaac8; margin-bottom: 8px; }
+  .alloc-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    padding: 3px 0;
+    border-bottom: 1px solid #1a2a3a;
+    color: #5a8ab0;
+  }
+  .alloc-item:last-child { border: none; }
+  .alloc-item span:last-child { color: #8aaac8; }
+
+  .conflict-box {
+    background: #2a1a10;
+    border: 1px solid #804020;
+    border-left: 4px solid #e06020;
+    border-radius: 4px;
+    padding: 12px;
+    margin-top: 14px;
+  }
+  .conflict-box h4 { color: #e08040; font-size: 0.82rem; margin-bottom: 6px; }
+  .conflict-box p { font-size: 0.73rem; color: #9a7040; line-height: 1.6; }
+  .conflict-box ul { margin-left: 14px; margin-top: 4px; }
+  .conflict-box li { font-size: 0.72rem; color: #8a6030; margin-bottom: 2px; }
+
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: #1a2535;
+    border: 1px solid #2a3d52;
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-number { font-size: 2rem; font-weight: 700; font-family: 'Courier New'; }
+  .stat-label { font-size: 0.68rem; color: #4a6a88; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+  .stat-green { color: #50c050; }
+  .stat-orange { color: #e08030; }
+  .stat-red { color: #e05050; }
+  .stat-blue { color: #5090d0; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>AC-208 Combat Caravan — Fleet &amp; Capabilities</h1>
+    <div style="font-size:0.72rem; color:#3a5a78; margin-top:4px; letter-spacing:0.08em;">
+      VALDARIA AVIATION UNIT 4 &nbsp;|&nbsp; TTX REFERENCE DOCUMENT
+    </div>
+  </div>
+  <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+    <span class="badge warning">⚠ RESOURCE CONSTRAINT ACTIVE</span>
+    <span class="badge">EXERCISE ONLY</span>
+  </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="summary-stats">
+  <div class="stat-card">
+    <div class="stat-number stat-green">2</div>
+    <div class="stat-label">Available</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number stat-orange">1</div>
+    <div class="stat-label">Deployed</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number stat-red">1</div>
+    <div class="stat-label">Maintenance</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number stat-blue">4</div>
+    <div class="stat-label">Total Fleet</div>
+  </div>
+</div>
+
+<!-- Fleet Status -->
+<div class="section-title">Fleet Status — Individual Aircraft</div>
+<div class="fleet-grid">
+
+  <div class="aircraft-card">
+    <div class="status-indicator ind-available"></div>
+    <div class="tail-number">VAL-01</div>
+    <div class="aircraft-name">AC-208B Combat Caravan</div>
+    <span class="status-pill status-available">Available</span>
+    <div class="ac-details">
+      <div><strong>Base:</strong> Valdaria City IAP</div>
+      <div><strong>Config:</strong> ISR / EO-IR / SIGINT</div>
+      <div><strong>Hours (30d):</strong> 42 / 120</div>
+      <div><strong>Crew:</strong> Qualified ✓</div>
+    </div>
+  </div>
+
+  <div class="aircraft-card">
+    <div class="status-indicator ind-available"></div>
+    <div class="tail-number">VAL-02</div>
+    <div class="aircraft-name">AC-208B Combat Caravan</div>
+    <span class="status-pill status-available">Available</span>
+    <div class="ac-details">
+      <div><strong>Base:</strong> Valdaria City IAP</div>
+      <div><strong>Config:</strong> Transport / CASEVAC</div>
+      <div><strong>Hours (30d):</strong> 38 / 120</div>
+      <div><strong>Crew:</strong> Qualified ✓</div>
+    </div>
+  </div>
+
+  <div class="aircraft-card">
+    <div class="status-indicator ind-deployed"></div>
+    <div class="tail-number">VAL-03</div>
+    <div class="aircraft-name">AC-208B Combat Caravan</div>
+    <span class="status-pill status-deployed">Deployed</span>
+    <div class="ac-details">
+      <div><strong>Mission:</strong> Flood Monitoring</div>
+      <div><strong>Location:</strong> Solmira Province</div>
+      <div><strong>Est. Return:</strong> Day +14</div>
+      <div><strong>Authority:</strong> NDMA Tasked</div>
+    </div>
+  </div>
+
+  <div class="aircraft-card">
+    <div class="status-indicator ind-maintenance"></div>
+    <div class="tail-number">VAL-04</div>
+    <div class="aircraft-name">AC-208B Combat Caravan</div>
+    <span class="status-pill status-maintenance">Maintenance</span>
+    <div class="ac-details">
+      <div><strong>Issue:</strong> Engine Overhaul</div>
+      <div><strong>Est. Return:</strong> Day +21</div>
+      <div><strong>Parts:</strong> On Order</div>
+      <div><strong>Priority:</strong> Standard</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Capability Cards -->
+<div class="section-title">Mission Capability Overview</div>
+<div class="capability-grid">
+
+  <div class="capability-card" style="--accent:#3a7ab0;">
+    <div class="cap-icon">📡</div>
+    <div class="cap-title">ISR (Intelligence, Surveillance &amp; Reconnaissance)</div>
+    <div class="cap-desc">Persistent wide-area surveillance with EO/IR sensors and SIGINT collection capability. Provides real-time imagery and pattern-of-life analysis to ground commanders.</div>
+    <div class="cap-specs">
+      <div><strong>Endurance:</strong> 10–12 hrs per sortie</div>
+      <div><strong>Sensor:</strong> MX-15D EO/IR Turret</div>
+      <div><strong>Comms:</strong> Encrypted data link</div>
+      <div><strong>Coverage:</strong> ~60 km radius</div>
+    </div>
+  </div>
+
+  <div class="capability-card" style="--accent:#2a7a40;">
+    <div class="cap-icon">🚁</div>
+    <div class="cap-title">Personnel Transport</div>
+    <div class="cap-desc">Rapid insertion and extraction of small teams. Supports border guard reinforcement, rapid reaction force deployment, and personnel movement in austere environments.</div>
+    <div class="cap-specs">
+      <div><strong>Capacity:</strong> Up to 9 passengers</div>
+      <div><strong>Range:</strong> 1,200 km</div>
+      <div><strong>Strips:</strong> Short/unimproved strips</div>
+      <div><strong>Load:</strong> 1,100 kg payload</div>
+    </div>
+  </div>
+
+  <div class="capability-card" style="--accent:#8a3a20;">
+    <div class="cap-icon">🏥</div>
+    <div class="cap-title">CASEVAC / Medical Evacuation</div>
+    <div class="cap-desc">Rapid casualty evacuation from forward areas to definitive care facilities. Configured with basic life support equipment. Critical for border region incidents.</div>
+    <div class="cap-specs">
+      <div><strong>Stretchers:</strong> 2 litters</div>
+      <div><strong>Response:</strong> &lt;90 min from Valdaria City</div>
+      <div><strong>Med crew:</strong> 1 paramedic slot</div>
+      <div><strong>Night capable:</strong> Yes (NVG crew)</div>
+    </div>
+  </div>
+
+  <div class="capability-card" style="--accent:#5a3a8a;">
+    <div class="cap-icon">📻</div>
+    <div class="cap-title">Airborne Communications Relay</div>
+    <div class="cap-desc">Extends ground communications range in mountainous terrain. Supports coordination between border posts and NCMC when HF/VHF propagation is degraded.</div>
+    <div class="cap-specs">
+      <div><strong>Relay bands:</strong> VHF, UHF, HF</div>
+      <div><strong>Orbit alt:</strong> 8,000–14,000 ft MSL</div>
+      <div><strong>Coverage:</strong> 200+ km radius</div>
+      <div><strong>Loiter:</strong> 6+ hrs on station</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Competing Demands -->
+<div class="section-title">Current Competing Demands — Available Aircraft (VAL-01, VAL-02)</div>
+<div class="demands-table">
+  <p style="font-size:0.73rem; color:#4a6a88; margin-bottom:16px;">
+    The following agencies have submitted or are expected to submit requests for AC-208 support in the next 30 days.
+    Bar width represents urgency × duration demand relative to available capacity.
+  </p>
+
+  <div class="demand-row">
+    <div class="demand-header">
+      <span class="demand-agency">🛡 Border Guard Service — Karsk ISR</span>
+      <span class="demand-meta">URGENT · Days 1–30 · 240 hrs requested</span>
+    </div>
+    <div class="demand-bar-bg">
+      <div class="demand-bar" style="width:92%; background: linear-gradient(90deg,#8a1a1a,#c03030);">Karsk Border ISR — URGENT</div>
+    </div>
+    <div class="demand-note">Weapons smuggling corridor surveillance, border post attack follow-on, coverage gap fills. HIGH PRIORITY.</div>
+  </div>
+
+  <div class="demand-row">
+    <div class="demand-header">
+      <span class="demand-agency">🌊 NDMA — Flood Response (Solmira/Dravosk)</span>
+      <span class="demand-meta">HIGH · Days 14–30 · 180 hrs requested</span>
+    </div>
+    <div class="demand-bar-bg">
+      <div class="demand-bar" style="width:75%; background: linear-gradient(90deg,#1a4a8a,#2060c0);">NDMA Flood Monitoring &amp; CASEVAC</div>
+    </div>
+    <div class="demand-note">VAL-03 already tasked. Additional sorties needed when flooding peaks. Humanitarian imperative.</div>
+  </div>
+
+  <div class="demand-row">
+    <div class="demand-header">
+      <span class="demand-agency">⚔ Armed Forces — Eastern Sector Patrol</span>
+      <span class="demand-meta">MEDIUM · Days 10–30 · 120 hrs requested</span>
+    </div>
+    <div class="demand-bar-bg">
+      <div class="demand-bar" style="width:55%; background: linear-gradient(90deg,#4a3a10,#806020);">Military Sector Surveillance</div>
+    </div>
+    <div class="demand-note">Incursion monitoring per Presidential Direction. Overlaps with Border Guard ISR area.</div>
+  </div>
+
+  <div class="demand-row">
+    <div class="demand-header">
+      <span class="demand-agency">👮 National Police — Anti-Trafficking Ops</span>
+      <span class="demand-meta">MEDIUM · Days 1–21 · 80 hrs requested</span>
+    </div>
+    <div class="demand-bar-bg">
+      <div class="demand-bar" style="width:38%; background: linear-gradient(90deg,#2a4a1a,#406030);">Police Trafficking Interdiction</div>
+    </div>
+    <div class="demand-note">Weapons smuggling ground interdiction requires air coordination. Highway 12 corridor focus.</div>
+  </div>
+
+  <div class="demand-row">
+    <div class="demand-header">
+      <span class="demand-agency">🏥 Ministry of Health — CASEVAC Reserve</span>
+      <span class="demand-meta">STANDING · Days 1–30 · 40 hrs reserved</span>
+    </div>
+    <div class="demand-bar-bg">
+      <div class="demand-bar" style="width:20%; background: linear-gradient(90deg,#3a1a3a,#6a2a6a);">Med Reserve</div>
+    </div>
+    <div class="demand-note">Standing CASEVAC requirement for Karsk region. Cannot be waived per MOH protocol.</div>
+  </div>
+
+  <div style="margin-top:12px; padding-top:10px; border-top:1px solid #1e3048; font-size:0.72rem; color:#4a6a88;">
+    <strong style="color:#c04040;">TOTAL REQUESTED: ~660 hrs &nbsp;|&nbsp; AVAILABLE CAPACITY: ~240 hrs (2 aircraft × 30 days × 4 hrs/day avg)</strong>
+    <span style="color:#806040; margin-left:12px;">Demand exceeds capacity by 2.75×</span>
+  </div>
+</div>
+
+<!-- Resource Allocation Challenge -->
+<div class="section-title">Resource Allocation Challenge</div>
+<div class="allocation-section">
+  <div class="allocation-grid">
+    <div class="alloc-card">
+      <h4>Prioritization Factors</h4>
+      <div class="alloc-item"><span>Legal Authority</span><span>National Security Law §14</span></div>
+      <div class="alloc-item"><span>Presidential Direction</span><span>NCMC Authority</span></div>
+      <div class="alloc-item"><span>Humanitarian Imperative</span><span>NDMA / MOH Standing</span></div>
+      <div class="alloc-item"><span>Time Sensitivity</span><span>Days 10–21 Critical Window</span></div>
+      <div class="alloc-item"><span>Deconfliction Possible?</span><span>Partial (geographic)</span></div>
+    </div>
+    <div class="alloc-card">
+      <h4>Coordination Requirements</h4>
+      <div class="alloc-item"><span>NCMC Approval</span><span>Required for re-tasking</span></div>
+      <div class="alloc-item"><span>NDMA Coordination</span><span>Existing VAL-03 tasking</span></div>
+      <div class="alloc-item"><span>MOH CASEVAC Reserve</span><span>Non-negotiable minimum</span></div>
+      <div class="alloc-item"><span>AF Deconfliction</span><span>Airspace coordination</span></div>
+      <div class="alloc-item"><span>Police Liaison</span><span>Ground team sync</span></div>
+    </div>
+  </div>
+
+  <div class="conflict-box">
+    <h4>⚠ Resource Conflict Warning — Decision Required at NCMC Level</h4>
+    <p>
+      Insufficient aircraft are available to fulfill all agency requests simultaneously.
+      Any tasking decision for Border Guard ISR support will reduce capacity available for other missions.
+      The following tradeoffs require senior leadership decision:
+    </p>
+    <ul>
+      <li>Prioritizing Border Guard ISR may reduce flood monitoring coverage in Solmira/Dravosk</li>
+      <li>Full NDMA commitment absorbs remaining available aircraft, leaving Border Guard without dedicated ISR</li>
+      <li>Military tasking competes geographically with Border Guard needs but may offer partial deconfliction</li>
+      <li>MOH CASEVAC reserve (40 hrs) is a standing commitment that reduces mission-available hours further</li>
+    </ul>
+    <p style="margin-top:8px; color:#c09060; font-weight:600;">
+      NCMC must issue coordinated tasking authority. No single agency can resolve this conflict unilaterally.
+    </p>
+  </div>
+</div>
+
+<div style="font-size:0.68rem; color:#2a4060; text-align:center; margin-top:10px; letter-spacing:0.1em;">
+  VALDARIA TTX — AC-208 CAPABILITIES REFERENCE — EXERCISE DOCUMENT — NOT FOR OPERATIONAL USE
+</div>
+
+</body>
+</html>

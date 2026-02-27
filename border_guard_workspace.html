@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Border Guard Intelligence Workspace — Valdaria TTX</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #080e18;
+    color: #c8d4e0;
+    font-family: 'Segoe UI', Consolas, Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===== TOP BAR ===== */
+  .topbar {
+    background: linear-gradient(135deg, #0e1a28, #0a1220);
+    border-bottom: 2px solid #1e3a5a;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .topbar-logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #1a4a7a, #0e2a4a);
+    border: 1px solid #2a6aaa;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+  .topbar-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #8ac0e8;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .topbar-subtitle {
+    font-size: 0.65rem;
+    color: #3a6080;
+    letter-spacing: 0.1em;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .status-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #0a1820;
+    border: 1px solid #1a3040;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 0.68rem;
+    color: #4a8aaa;
+    letter-spacing: 0.08em;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  .status-dot.green { background: #40d060; }
+  .status-dot.amber { background: #e08030; }
+  .status-dot.red   { background: #e03030; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .clock {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: #5a8aaa;
+    letter-spacing: 0.05em;
+  }
+
+  /* ===== TAB BAR ===== */
+  .tabbar {
+    background: #0a1520;
+    border-bottom: 1px solid #1a3048;
+    display: flex;
+    gap: 0;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    padding: 10px 22px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #3a5a78;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: #6a9ab8; border-bottom-color: #2a4a68; }
+  .tab-btn.active {
+    color: #7ab8e0;
+    border-bottom-color: #4a90c8;
+    background: linear-gradient(180deg, transparent, rgba(30,80,130,0.15));
+  }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ===== LEFT CONTENT AREA ===== */
+  .content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px;
+  }
+  .content-area::-webkit-scrollbar { width: 6px; }
+  .content-area::-webkit-scrollbar-track { background: #080e18; }
+  .content-area::-webkit-scrollbar-thumb { background: #1e3048; border-radius: 3px; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ===== RIGHT SIDEBAR ===== */
+  .sidebar {
+    width: 320px;
+    background: #0a1520;
+    border-left: 1px solid #1a3048;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: #080e18; }
+  .sidebar::-webkit-scrollbar-thumb { background: #1e3048; border-radius: 2px; }
+
+  .sidebar-section {
+    border-bottom: 1px solid #1a2a3a;
+    padding: 14px;
+  }
+  .sidebar-section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #4a7aaa;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sidebar-section-title::before {
+    content: '';
+    display: block;
+    width: 2px;
+    height: 12px;
+    background: #3a7aaa;
+    border-radius: 1px;
+  }
+
+  /* ===== INTELLIGENCE PANEL STYLES ===== */
+  .intel-header {
+    background: linear-gradient(135deg, #1a2535, #111e2e);
+    border: 1px solid #2a3d52;
+    border-top: 3px solid #c04040;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .intel-header .classification {
+    font-size: 0.65rem;
+    color: #e04040;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .intel-header h2 {
+    font-size: 1.05rem;
+    color: #d0a060;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .intel-header .meta {
+    font-size: 0.7rem;
+    color: #3a5a78;
+    line-height: 1.7;
+  }
+
+  .intel-section {
+    background: #111e2e;
+    border: 1px solid #1e3048;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .intel-section h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #5a9ab8;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #1a2e42;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .intel-item {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.75rem;
+    line-height: 1.55;
+  }
+  .intel-item .bullet {
+    color: #4a8aaa;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .intel-item .text { color: #8aaac8; }
+  .intel-item .text strong { color: #b0cce0; }
+
+  .threat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+  }
+  .badge-critical { background: #3a0a0a; color: #ff6060; border: 1px solid #802020; }
+  .badge-high     { background: #3a2010; color: #e09040; border: 1px solid #805030; }
+  .badge-medium   { background: #2a2a10; color: #d0c040; border: 1px solid #707030; }
+
+  .isr-gap-card {
+    background: #1a1020;
+    border: 1px solid #4a2060;
+    border-left: 3px solid #8040b0;
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 0.73rem;
+  }
+  .isr-gap-card .gap-label { color: #a060d0; font-weight: 600; margin-bottom: 4px; }
+  .isr-gap-card .gap-text { color: #5a3a78; line-height: 1.5; }
+
+  .window-bar {
+    background: #0f1a28;
+    border: 1px solid #1e3048;
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .window-bar .label { font-size: 0.7rem; color: #4a6a8a; margin-bottom: 4px; }
+  .window-bar .bar-bg {
+    height: 14px;
+    background: #091422;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .window-bar .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+  }
+
+  /* ===== NCMC BRIEF TAB ===== */
+  .brief-header {
+    background: linear-gradient(135deg, #1a2535, #111e2e);
+    border: 1px solid #2a3d52;
+    border-top: 3px solid #4a6aaa;
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .brief-stamp {
+    font-size: 0.65rem;
+    color: #3a5878;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .brief-header h2 {
+    font-size: 1rem;
+    color: #8ab8e0;
+    margin-bottom: 4px;
+  }
+  .brief-header .brief-date {
+    font-size: 0.7rem;
+    color: #3a5878;
+  }
+
+  .brief-section {
+    background: #111e2e;
+    border: 1px solid #1e3048;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .brief-section h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #5a8aaa;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #1a2e42;
+  }
+  .brief-para {
+    font-size: 0.75rem;
+    color: #7a9ab8;
+    line-height: 1.7;
+    margin-bottom: 10px;
+  }
+  .brief-para strong { color: #a0c0d8; }
+  .direction-item {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.74rem;
+  }
+  .direction-num {
+    background: #1a3a5a;
+    color: #60a0d0;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .direction-text { color: #7a9ab8; line-height: 1.5; }
+
+  .agency-expectation {
+    background: #0a1420;
+    border: 1px solid #1a2e42;
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 0.73rem;
+  }
+  .agency-expectation .agency-tag {
+    background: #1a3050;
+    color: #5a90c0;
+    border-radius: 3px;
+    padding: 2px 7px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .agency-expectation .agency-text { color: #5a7a98; line-height: 1.5; }
+
+  /* ===== REFERENCE MATERIALS TAB (iframes) ===== */
+  .ref-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    height: calc(100vh - 130px);
+  }
+  .ref-frame-wrapper {
+    background: #111e2e;
+    border: 1px solid #1e3048;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .ref-frame-title {
+    background: #1a2a3a;
+    padding: 6px 12px;
+    font-size: 0.7rem;
+    color: #5a8aaa;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid #1e3048;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ref-frame-title a {
+    color: #3a6888;
+    font-size: 0.65rem;
+    text-decoration: none;
+  }
+  .ref-frame-title a:hover { color: #5a90b8; }
+  .ref-frame-wrapper iframe {
+    flex: 1;
+    border: none;
+    width: 100%;
+    background: #0e1621;
+  }
+
+  /* ===== ACTION CARDS (Sidebar) ===== */
+  .action-card {
+    background: #0e1a28;
+    border: 1px solid #1e3048;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .action-card-header {
+    background: linear-gradient(135deg, #1a2a3a, #111e2e);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #1e3048;
+  }
+  .action-card-header .icon { font-size: 1rem; }
+  .action-card-header .title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #7aaac8;
+    letter-spacing: 0.05em;
+  }
+  .action-card-body { padding: 12px; }
+
+  /* Form elements */
+  .form-group { margin-bottom: 10px; }
+  .form-label {
+    display: block;
+    font-size: 0.67rem;
+    color: #3a6080;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .form-control {
+    width: 100%;
+    background: #0a1520;
+    border: 1px solid #1e3048;
+    border-radius: 4px;
+    padding: 6px 8px;
+    color: #8ab0cc;
+    font-size: 0.73rem;
+    font-family: inherit;
+    resize: vertical;
+    transition: border-color 0.2s;
+  }
+  .form-control:focus {
+    outline: none;
+    border-color: #3a7aaa;
+    background: #0c1a28;
+  }
+  select.form-control { cursor: pointer; }
+
+  .checkbox-group { margin-bottom: 6px; }
+  .checkbox-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 5px;
+    cursor: pointer;
+  }
+  .checkbox-item input[type="checkbox"] {
+    width: 14px; height: 14px;
+    margin-top: 1px;
+    accent-color: #4a90c8;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .checkbox-item label {
+    font-size: 0.7rem;
+    color: #5a8aaa;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    margin-top: 6px;
+  }
+  .btn-blue {
+    background: linear-gradient(135deg, #1a4a7a, #0e2e54);
+    color: #7ab8e8;
+    border: 1px solid #2a5a8a;
+  }
+  .btn-blue:hover { background: linear-gradient(135deg, #2a5a8a, #1a3a64); color: #9ad0f8; }
+  .btn-amber {
+    background: linear-gradient(135deg, #5a3010, #3a1e08);
+    color: #d09050;
+    border: 1px solid #8a5020;
+  }
+  .btn-amber:hover { background: linear-gradient(135deg, #7a4020, #5a2a10); color: #e0a860; }
+
+  /* ===== COORDINATION BOARD ===== */
+  .coord-board {
+    background: #0e1a28;
+    border: 1px solid #1e3048;
+    border-radius: 8px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .coord-board-header {
+    background: linear-gradient(135deg, #1a2535, #111e2e);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1e3048;
+  }
+  .coord-board-header h3 {
+    font-size: 0.78rem;
+    color: #7aaac8;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .coord-board-body { padding: 12px; min-height: 80px; }
+  .coord-item {
+    background: #111e2e;
+    border: 1px solid #1e3048;
+    border-left: 3px solid var(--accent, #4a7aaa);
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 0.72rem;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .coord-item .ci-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .coord-item .ci-type { font-weight: 700; color: var(--accent, #4a7aaa); font-size: 0.68rem; letter-spacing: 0.06em; }
+  .coord-item .ci-time { color: #2a4a60; font-size: 0.65rem; }
+  .coord-item .ci-content { color: #5a8aaa; line-height: 1.5; }
+
+  .empty-board {
+    text-align: center;
+    color: #1e3048;
+    font-size: 0.75rem;
+    padding: 20px;
+    font-style: italic;
+  }
+
+  /* ===== CONFLICT WARNING ===== */
+  .conflict-warning {
+    background: #200e08;
+    border: 1px solid #8a3010;
+    border-left: 4px solid #e05020;
+    border-radius: 6px;
+    padding: 12px;
+    margin-top: 10px;
+    display: none;
+    animation: slideIn 0.3s ease;
+  }
+  .conflict-warning.visible { display: block; }
+  .conflict-warning h4 {
+    color: #e07040;
+    font-size: 0.8rem;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .conflict-warning p { font-size: 0.7rem; color: #8a5030; line-height: 1.5; }
+  .conflict-warning ul { margin-left: 14px; margin-top: 5px; }
+  .conflict-warning li { font-size: 0.68rem; color: #7a4020; margin-bottom: 2px; }
+
+  /* Success toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1a3a20;
+    border: 1px solid #2a6a30;
+    color: #60d070;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    z-index: 9999;
+    display: none;
+    animation: slideIn 0.3s ease;
+  }
+
+  /* Misc */
+  .divider {
+    height: 1px;
+    background: #1a2a3a;
+    margin: 12px 0;
+  }
+
+  /* Scrollbar for ref tab */
+  .ref-panel .content-area { padding: 12px; }
+</style>
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">🛡</div>
+    <div>
+      <div class="topbar-title">Border Guard Intelligence Workspace</div>
+      <div class="topbar-subtitle">REPUBLIC OF VALDARIA — BARAK-12 INCIDENT — NCMC EXERCISE</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-chip"><div class="status-dot red"></div> CRITICAL INCIDENT ACTIVE</div>
+    <div class="status-chip"><div class="status-dot amber"></div> NCMC CONVENED</div>
+    <div class="clock" id="clockDisplay">--:--:-- UTC</div>
+  </div>
+</div>
+
+<!-- ===== TAB BAR ===== -->
+<div class="tabbar">
+  <button class="tab-btn active" onclick="switchTab('intel')">🛡 Border Guard Intelligence</button>
+  <button class="tab-btn" onclick="switchTab('ncmc')">📋 Shared NCMC Brief</button>
+  <button class="tab-btn" onclick="switchTab('ref')">📁 Reference Materials</button>
+</div>
+
+<!-- ===== MAIN LAYOUT ===== -->
+<div class="main-layout">
+
+  <!-- ========== LEFT CONTENT AREA ========== -->
+  <div class="content-area">
+
+    <!-- ====== TAB 1: BORDER GUARD INTELLIGENCE ====== -->
+    <div class="tab-panel active" id="panel-intel">
+
+      <!-- Classification header -->
+      <div class="intel-header">
+        <div class="classification">⚠ EXERCISE ONLY — NOT FOR OPERATIONAL USE — UNCLASSIFIED</div>
+        <h2>🛡 BORDER GUARD SERVICE — KARSK PROVINCE INTELLIGENCE ASSESSMENT</h2>
+        <div class="meta">
+          Report Reference: BGS-INTEL-2026-0142 &nbsp;|&nbsp; DTG: 271400Z FEB 2026 &nbsp;|&nbsp;
+          Originator: BGS Intelligence Division, Karsk Region &nbsp;|&nbsp; Distribution: NCMC, Interior Ministry
+        </div>
+      </div>
+
+      <!-- Incident Summary -->
+      <div class="intel-section">
+        <h3>🔴 1. INCIDENT SUMMARY — BORDER POST BARAK-12 ATTACK</h3>
+        <div class="threat-badge badge-critical">CRITICAL // ACTIVE INCIDENT</div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>D+0 / Day of Incident:</strong> Border Post Barak-12 (Karsk Province, NE border) was attacked by an unknown armed group at approximately 0320 local. Attack involved automatic weapons fire, two improvised explosive devices, and an attempt to breach the vehicle gate.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Casualties:</strong> 2 Border Guard officers killed in action (KIA), 1 seriously wounded (CASEVAC initiated), 1 lightly injured. Facility partially damaged; communications equipment destroyed.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Attackers:</strong> Estimated 8–12 individuals in civilian clothing. Armed with AKM-pattern rifles, RPG-7, and improvised explosives. Withdrew northeast toward Targovian Federation border. No group has claimed responsibility.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Evidence collected:</strong> Shell casings (7.62×39mm), fragment analysis ongoing, vehicle tire impressions (2 vehicles, one 4WD, one light truck), limited CCTV footage before cameras destroyed.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Current status:</strong> Post is operational with reinforced guard. Area is secure. Investigation underway jointly with National Police. VIS forensic team en route.</div>
+        </div>
+      </div>
+
+      <!-- Weapons Smuggling Intelligence -->
+      <div class="intel-section">
+        <h3>🔫 2. WEAPONS SMUGGLING THREAT ASSESSMENT</h3>
+        <div class="threat-badge badge-high">HIGH // TIME-SENSITIVE</div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Intelligence basis:</strong> Combination of HUMINT (2 independent sources), intercepted communications (pre-incident), and pattern-of-life analysis from border crossing data over the past 90 days.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Assessment:</strong> A significant weapons shipment — assessed to include small arms, RPGs, and possibly MANPADS — is being staged for transit through the Karsk highlands corridor. Shipment is assessed as a follow-on to the border post attack, using the post's degraded capacity as cover.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Route:</strong> Entry via unmarked trails in the Karsk highlands (north of Barak-12), transit to Highway 12, then dispersal to destination unknown (assessed: criminal networks in Veldark or Ostmere provinces, or onward to Mervash).</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Operational window:</strong> <span style="color:#e09040; font-weight:600;">Day 10 to Day 21 assessed as highest probability transit period.</span> Window was calculated based on logistics indicators, personnel movement patterns, and historical seasonal factors (weather window in highlands).</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>End-user:</strong> Unknown. Intelligence suggests possible connection to organized criminal group or non-state armed group operating in the border region. Targovian nexus not confirmed but not excluded.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Confidence level:</strong> MEDIUM–HIGH on timing window. LOW on end-user identity. MEDIUM on route.</div>
+        </div>
+      </div>
+
+      <!-- Coverage Gaps -->
+      <div class="intel-section">
+        <h3>📡 3. COVERAGE GAPS &amp; ISR REQUIREMENTS</h3>
+        <div class="threat-badge badge-high">HIGH PRIORITY ISR REQUEST PENDING</div>
+
+        <p style="font-size:0.73rem; color:#5a7a98; margin-bottom:10px; line-height:1.6;">
+          The Karsk highlands represent a persistent surveillance blind spot for BGS. Ground-based observation posts cover only 35% of the likely transit routes. The attack on Barak-12 has further degraded sensor coverage. Persistent ISR is the only realistic option to close these gaps in the required timeframe.
+        </p>
+
+        <div class="isr-gap-card">
+          <div class="gap-label">GAP 1: Karsk Highlands Corridor (Primary)</div>
+          <div class="gap-text">Approximately 180 km² of mountainous terrain with no ground observation, no fixed sensors, and no road access in winter conditions. This is the assessed primary transit route. EO/IR coverage from AC-208 is the only practical solution. Requires persistent day/night coverage during Days 10–21.</div>
+        </div>
+        <div class="isr-gap-card">
+          <div class="gap-label">GAP 2: Highway 12 Junction Points (Secondary)</div>
+          <div class="gap-text">Three known highway junction points where highland trails intersect Highway 12. Ground surveillance exists but is intermittent (2-hour patrol cycle). ISR needed to fill the surveillance gap between patrols, especially at night.</div>
+        </div>
+        <div class="isr-gap-card">
+          <div class="gap-label">GAP 3: Communications Relay (Support)</div>
+          <div class="gap-text">Barak-12 communications damage has degraded HF radio relay to the northern highland OPs. AC-208 airborne relay capability would restore communications to forward positions during the critical window.</div>
+        </div>
+
+        <div class="divider"></div>
+        <p style="font-size:0.73rem; font-weight:600; color:#5a90b8; margin-bottom:8px;">ISR SORTIES REQUIRED (Priority):</p>
+
+        <div class="window-bar">
+          <div class="label">Days 1–10 (Preparation): 2 sorties/day — Baseline pattern establishment</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:40%; background: linear-gradient(90deg,#2a5a1a,#408030);">Low demand</div></div>
+        </div>
+        <div class="window-bar">
+          <div class="label">Days 10–21 (Peak Window): 4 sorties/day — Full corridor coverage required</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:100%; background: linear-gradient(90deg,#803010,#c04020);">MAXIMUM — cannot be reduced</div></div>
+        </div>
+        <div class="window-bar">
+          <div class="label">Days 21–30 (Follow-on): 1 sortie/day — Post-window monitoring</div>
+          <div class="bar-bg"><div class="bar-fill" style="width:25%; background: linear-gradient(90deg,#1a4a2a,#2a6a40);">Reduced</div></div>
+        </div>
+      </div>
+
+      <!-- Threat Context -->
+      <div class="intel-section">
+        <h3>⚠ 4. COMPOUNDING THREAT CONTEXT</h3>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Military posture:</strong> Targovian Federation has elevated military activity along its southern border (assessed from open-source and liaison reporting). Connection to Barak-12 attack is unconfirmed but under assessment.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Flooding outlook:</strong> NDMA forecasts flooding in Solmira and Dravosk provinces beginning Day 14. While geographically separate from Karsk, this will create competing demands for AC-208 aviation support.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>Resource constraint (critical):</strong> Only 2 AC-208 aircraft currently available. VAL-03 is tasked to NDMA flood monitoring; VAL-04 is in maintenance until Day 21. BGS ISR requirements cannot be met without NCMC decision to prioritize BGS needs.</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet">▸</span>
+          <div class="text"><strong>BGS assessment:</strong> Failure to provide adequate ISR coverage during the Day 10–21 window will likely allow the assessed weapons shipment to transit successfully. This represents a significant national security risk.</div>
+        </div>
+      </div>
+
+      <!-- Coordination Board -->
+      <div class="coord-board">
+        <div class="coord-board-header">
+          <h3>📤 Coordination Board — Submitted Items</h3>
+          <span style="font-size:0.65rem; color:#2a4a60; letter-spacing:0.06em;">LIVE EXERCISE SESSION</span>
+        </div>
+        <div class="coord-board-body" id="coordBoardBody">
+          <div class="empty-board" id="emptyBoardMsg">No items submitted yet. Use action panels to share intelligence or submit requests.</div>
+        </div>
+      </div>
+
+    </div><!-- /panel-intel -->
+
+    <!-- ====== TAB 2: SHARED NCMC BRIEF ====== -->
+    <div class="tab-panel" id="panel-ncmc">
+
+      <div class="brief-header">
+        <div class="brief-stamp">NATIONAL CRISIS MANAGEMENT COMMITTEE — SHARED DOCUMENT — EXERCISE ONLY</div>
+        <h2>📋 NCMC SITUATIONAL BRIEF — COMPOUND CRISIS ASSESSMENT</h2>
+        <div class="brief-date">DTG: 271600Z FEB 2026 &nbsp;|&nbsp; Prepared by: NCMC Secretariat &nbsp;|&nbsp; Approved: Presidential Admin Office</div>
+      </div>
+
+      <!-- Presidential Direction -->
+      <div class="brief-section">
+        <h3>1. PRESIDENTIAL DIRECTION</h3>
+        <div class="brief-para">
+          <strong>Presidential Decree No. 2026-14 (Exercise):</strong> The President of the Republic of Valdaria has directed the National Crisis Management Committee to convene immediately and coordinate the whole-of-government response to the compound security situation in Karsk Province and the emerging humanitarian situation in Solmira and Dravosk Provinces.
+        </div>
+        <div class="direction-item">
+          <div class="direction-num">1</div>
+          <div class="direction-text"><strong>Protect national sovereignty:</strong> All agencies are directed to treat the Barak-12 attack as a potential state-sponsored provocation. Armed Forces to assess and report on Targovian Federation military posture within 72 hours.</div>
+        </div>
+        <div class="direction-item">
+          <div class="direction-num">2</div>
+          <div class="direction-text"><strong>Prevent weapons proliferation:</strong> Border Guard Service, supported by National Police and Armed Forces as required, is directed to interdict the assessed weapons shipment. NCMC to coordinate ISR asset allocation.</div>
+        </div>
+        <div class="direction-item">
+          <div class="direction-num">3</div>
+          <div class="direction-text"><strong>Protect civilian population:</strong> NDMA, supported by Armed Forces, is directed to begin pre-positioning for flood response in Solmira and Dravosk. Civilian CASEVAC capability must be maintained.</div>
+        </div>
+        <div class="direction-item">
+          <div class="direction-num">4</div>
+          <div class="direction-text"><strong>NCMC to report:</strong> Daily situation reports to the Presidential Admin Office by 1800 local. Weekly principals-level meetings. Aviation asset allocation decisions require NCMC consensus and Presidential confirmation.</div>
+        </div>
+      </div>
+
+      <!-- Threat Overview -->
+      <div class="brief-section">
+        <h3>2. THREAT OVERVIEW — COMPOUND SECURITY SITUATION</h3>
+        <div class="brief-para">
+          Valdaria faces three overlapping crises over the next 30 days. The convergence of these threats during Days 14–21 represents the highest risk period and the most demanding resource allocation challenge in recent national security history.
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+          <div style="background:#1a0e0a; border:1px solid #6a2010; border-top:3px solid #c03020; border-radius:6px; padding:12px;">
+            <div style="font-size:0.7rem; font-weight:700; color:#e06040; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.08em;">⚔ Threat 1: Incursion Risk</div>
+            <div style="font-size:0.7rem; color:#6a3020; line-height:1.6;">Elevated military posture from Targovian Federation. Connection to Barak-12 attack unconfirmed. Days 10–30 elevated risk window.</div>
+          </div>
+          <div style="background:#1a0e08; border:1px solid #6a3a10; border-top:3px solid #c05010; border-radius:6px; padding:12px;">
+            <div style="font-size:0.7rem; font-weight:700; color:#e08030; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.08em;">🔫 Threat 2: Smuggling</div>
+            <div style="font-size:0.7rem; color:#6a4010; line-height:1.6;">Assessed weapons transit corridor through Karsk highlands. Days 10–21 peak window. Requires persistent ISR and ground interdiction.</div>
+          </div>
+          <div style="background:#080e1a; border:1px solid #1a3a6a; border-top:3px solid #2060b0; border-radius:6px; padding:12px;">
+            <div style="font-size:0.7rem; font-weight:700; color:#4090d0; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.08em;">🌊 Threat 3: Flooding</div>
+            <div style="font-size:0.7rem; color:#1a4a70; line-height:1.6;">Monsoon flooding forecast for Solmira/Dravosk from Day 14. Displacement risk, CASEVAC demand, infrastructure damage.</div>
+          </div>
+        </div>
+
+        <div class="brief-para">
+          <strong>Resource constraint:</strong> With only 2 AC-208 aircraft available (VAL-01, VAL-02), Valdaria cannot simultaneously fulfill all agency requirements. Total demand (~660 hours) exceeds available capacity (~240 hours) by a factor of 2.75. NCMC must recommend a prioritization framework for Presidential approval.
+        </div>
+      </div>
+
+      <!-- Agency Coordination Expectations -->
+      <div class="brief-section">
+        <h3>3. AGENCY COORDINATION EXPECTATIONS</h3>
+        <div class="brief-para">All participating agencies are expected to bring the following to NCMC sessions:</div>
+
+        <div class="agency-expectation">
+          <span class="agency-tag">BGS</span>
+          <div class="agency-text">Detailed intelligence products on smuggling corridor; ISR sortie request with specific geographic/temporal requirements; personnel reinforcement status; Barak-12 reconstruction timeline.</div>
+        </div>
+        <div class="agency-expectation">
+          <span class="agency-tag">VAF</span>
+          <div class="agency-text">AC-208 fleet status and availability forecast; airspace deconfliction plan; eastern sector military assessment; emergency re-tasking protocols and authority chain.</div>
+        </div>
+        <div class="agency-expectation">
+          <span class="agency-tag">NPS</span>
+          <div class="agency-text">Ground interdiction plan for Highway 12 corridor; legal authorities for joint operations with BGS; evidence-handling protocols for potential weapons seizure.</div>
+        </div>
+        <div class="agency-expectation">
+          <span class="agency-tag">NDMA</span>
+          <div class="agency-text">Flood forecast and modeling; VAL-03 tasking status and re-prioritization position; CASEVAC pre-positioning requirements; resource request for NCMC coordination.</div>
+        </div>
+        <div class="agency-expectation">
+          <span class="agency-tag">VIS</span>
+          <div class="agency-text">Updated threat assessment on Targovian military posture; Barak-12 attack attribution assessment; intelligence sharing protocol proposal for BGS and NPS.</div>
+        </div>
+      </div>
+
+      <!-- Key Questions for NCMC -->
+      <div class="brief-section">
+        <h3>4. KEY QUESTIONS FOR NCMC DECISION</h3>
+        <div class="intel-item">
+          <span class="bullet" style="color:#e08040;">?</span>
+          <div class="text" style="color:#7a8a7a;"><strong>Aviation prioritization:</strong> How should AC-208 hours be allocated across BGS ISR, NDMA flood monitoring, AF sector patrol, and NPS support during Days 10–21?</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet" style="color:#e08040;">?</span>
+          <div class="text" style="color:#7a8a7a;"><strong>Command authority:</strong> Which NCMC member has authority to redirect VAL-03 from NDMA tasking, and under what conditions?</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet" style="color:#e08040;">?</span>
+          <div class="text" style="color:#7a8a7a;"><strong>Intel sharing:</strong> How do agencies share tactical intelligence in real time across classification and legal restrictions?</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet" style="color:#e08040;">?</span>
+          <div class="text" style="color:#7a8a7a;"><strong>Escalation triggers:</strong> What conditions trigger Presidential notification and/or escalation to military response regarding the Targovian military posture?</div>
+        </div>
+        <div class="intel-item">
+          <span class="bullet" style="color:#e08040;">?</span>
+          <div class="text" style="color:#7a8a7a;"><strong>Humanitarian floor:</strong> What is the minimum CASEVAC/aviation support NDMA requires that cannot be reallocated regardless of security demand?</div>
+        </div>
+      </div>
+
+    </div><!-- /panel-ncmc -->
+
+    <!-- ====== TAB 3: REFERENCE MATERIALS ====== -->
+    <div class="tab-panel ref-panel" id="panel-ref">
+      <div class="ref-grid">
+        <div class="ref-frame-wrapper">
+          <div class="ref-frame-title">
+            🗺 National Map — Valdaria Provinces
+            <a href="valdaria_national_map.html" target="_blank">Open ↗</a>
+          </div>
+          <iframe src="valdaria_national_map.html" title="Valdaria National Map" loading="lazy"></iframe>
+        </div>
+        <div class="ref-frame-wrapper">
+          <div class="ref-frame-title">
+            ✈ AC-208 Fleet &amp; Capabilities
+            <a href="ac208_capabilities.html" target="_blank">Open ↗</a>
+          </div>
+          <iframe src="ac208_capabilities.html" title="AC-208 Capabilities" loading="lazy"></iframe>
+        </div>
+        <div class="ref-frame-wrapper">
+          <div class="ref-frame-title">
+            📅 30-Day Threat Timeline
+            <a href="timeline_visual.html" target="_blank">Open ↗</a>
+          </div>
+          <iframe src="timeline_visual.html" title="Timeline Visual" loading="lazy"></iframe>
+        </div>
+        <div class="ref-frame-wrapper">
+          <div class="ref-frame-title">
+            🏛 Government Org Chart
+            <a href="org_chart_valdaria.html" target="_blank">Open ↗</a>
+          </div>
+          <iframe src="org_chart_valdaria.html" title="Org Chart" loading="lazy"></iframe>
+        </div>
+      </div>
+    </div><!-- /panel-ref -->
+
+  </div><!-- /content-area -->
+
+  <!-- ========== RIGHT SIDEBAR ========== -->
+  <div class="sidebar">
+
+    <!-- ACTION CARD 1: Share Intelligence -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">📤 Action — Share Intelligence</div>
+
+      <div class="action-card">
+        <div class="action-card-header">
+          <span class="icon">📡</span>
+          <span class="title">Share Intelligence with NCMC</span>
+        </div>
+        <div class="action-card-body">
+          <p style="font-size:0.68rem; color:#2a4a60; margin-bottom:10px; line-height:1.5;">
+            Select intelligence items to share with the NCMC coordination forum. Only checked items will be transmitted.
+          </p>
+
+          <div class="form-group">
+            <div class="form-label">Intelligence Items to Share</div>
+            <div class="checkbox-group">
+              <div class="checkbox-item">
+                <input type="checkbox" id="cb1" value="Barak-12 attack details and casualty report">
+                <label for="cb1">Barak-12 attack details &amp; casualty report</label>
+              </div>
+              <div class="checkbox-item">
+                <input type="checkbox" id="cb2" value="Weapons smuggling corridor assessment (Days 10-21)">
+                <label for="cb2">Weapons smuggling corridor assessment (Days 10–21)</label>
+              </div>
+              <div class="checkbox-item">
+                <input type="checkbox" id="cb3" value="ISR coverage gaps in Karsk highlands">
+                <label for="cb3">ISR coverage gaps — Karsk highlands</label>
+              </div>
+              <div class="checkbox-item">
+                <input type="checkbox" id="cb4" value="HUMINT sources indicate Day 10-21 transit window">
+                <label for="cb4">HUMINT: Day 10–21 transit window confirmation</label>
+              </div>
+              <div class="checkbox-item">
+                <input type="checkbox" id="cb5" value="Highway 12 junction surveillance gaps">
+                <label for="cb5">Highway 12 junction surveillance gaps</label>
+              </div>
+              <div class="checkbox-item">
+                <input type="checkbox" id="cb6" value="Targovian Federation military posture (unconfirmed link)">
+                <label for="cb6">Targovian military posture (unconfirmed link)</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="intelNotes">Additional Notes / Caveats</label>
+            <textarea class="form-control" id="intelNotes" rows="3"
+              placeholder="Add context, source caveats, or coordination requests…"></textarea>
+          </div>
+
+          <button class="submit-btn btn-blue" onclick="submitIntel()">
+            📤 TRANSMIT TO NCMC
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION CARD 2: AC-208 Request -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">✈ Action — AC-208 Request</div>
+
+      <div class="action-card">
+        <div class="action-card-header">
+          <span class="icon">✈</span>
+          <span class="title">AC-208 Aviation Support Request</span>
+        </div>
+        <div class="action-card-body">
+          <p style="font-size:0.68rem; color:#2a4060; margin-bottom:10px; line-height:1.5;">
+            Submit formal aviation support request through NCMC coordination. Request will be logged and flagged for Armed Forces review.
+          </p>
+
+          <div class="form-group">
+            <label class="form-label" for="reqPriority">Request Priority</label>
+            <select class="form-control" id="reqPriority">
+              <option value="">— Select Priority —</option>
+              <option value="FLASH">FLASH — Immediate (operational emergency)</option>
+              <option value="URGENT">URGENT — Within 24 hours</option>
+              <option value="PRIORITY">PRIORITY — Within 72 hours</option>
+              <option value="ROUTINE">ROUTINE — Scheduled</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reqMission">Mission Type</label>
+            <select class="form-control" id="reqMission">
+              <option value="">— Select Mission Type —</option>
+              <option value="ISR — EO/IR Surveillance (Karsk highlands)">ISR — EO/IR Surveillance (Karsk highlands)</option>
+              <option value="ISR — Highway 12 Junction Monitoring">ISR — Highway 12 Junction Monitoring</option>
+              <option value="Comms Relay — Restore border post comms">Comms Relay — Restore border post comms</option>
+              <option value="Transport — Border reinforcement personnel">Transport — Border reinforcement personnel</option>
+              <option value="CASEVAC — Medical evacuation Karsk">CASEVAC — Medical evacuation Karsk</option>
+              <option value="Multi-mission — Combined ISR and relay">Multi-mission — Combined ISR and relay</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reqTimeline">Required Timeline</label>
+            <input type="text" class="form-control" id="reqTimeline"
+              placeholder="e.g., Days 10–21, 4 sorties/day…">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reqJustification">Operational Justification</label>
+            <textarea class="form-control" id="reqJustification" rows="3"
+              placeholder="State why this aviation support is required, what the consequence of non-approval is…"></textarea>
+          </div>
+
+          <button class="submit-btn btn-amber" onclick="submitAC208Request()">
+            ✈ SUBMIT TO NCMC / ARMED FORCES
+          </button>
+
+          <!-- Conflict Warning (hidden by default) -->
+          <div class="conflict-warning" id="conflictWarning">
+            <h4>⚠ Resource Conflict Detected</h4>
+            <p>
+              This request competes with existing taskings for the available AC-208 fleet (VAL-01, VAL-02).
+              NCMC coordination and Armed Forces approval will be required before this request can be actioned.
+            </p>
+            <ul>
+              <li>VAL-03 is pre-tasked to NDMA flood monitoring</li>
+              <li>VAL-04 unavailable until Day 21 (maintenance)</li>
+              <li>Total demand currently exceeds capacity by 2.75×</li>
+              <li>Prioritization decision required at NCMC level</li>
+              <li>Presidential confirmation required for re-tasking</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SESSION INFO -->
+    <div class="sidebar-section" style="margin-top:auto;">
+      <div style="font-size:0.65rem; color:#1e3048; line-height:1.7; letter-spacing:0.04em;">
+        <div style="color:#2a4a60; font-weight:600; margin-bottom:4px;">EXERCISE SESSION INFO</div>
+        <div>Exercise: Valdaria TTX 2026-01</div>
+        <div>Role: Border Guard Service</div>
+        <div>Scenario Day: D+0 (Incident Date)</div>
+        <div>NCMC Status: Convened</div>
+        <div style="margin-top:6px; color:#1a3040;">UNCLASSIFIED // EXERCISE ONLY</div>
+        <div>Not for operational use.</div>
+      </div>
+    </div>
+
+  </div><!-- /sidebar -->
+</div><!-- /main-layout -->
+
+<!-- Toast notification -->
+<div class="toast" id="toastMsg"></div>
+
+<script>
+  // ===== CLOCK =====
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getUTCHours()).padStart(2,'0');
+    const m = String(now.getUTCMinutes()).padStart(2,'0');
+    const s = String(now.getUTCSeconds()).padStart(2,'0');
+    document.getElementById('clockDisplay').textContent = h + ':' + m + ':' + s + ' UTC';
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ===== TAB SWITCHING =====
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + tabId).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  // ===== COORDINATION BOARD HELPERS =====
+  let boardItemCount = 0;
+
+  function getTimestamp() {
+    const now = new Date();
+    return String(now.getUTCHours()).padStart(2,'0') + ':' +
+           String(now.getUTCMinutes()).padStart(2,'0') + 'Z';
+  }
+
+  function addToBoardAndShow(type, content, accentColor) {
+    boardItemCount++;
+    const board = document.getElementById('coordBoardBody');
+    const empty = document.getElementById('emptyBoardMsg');
+    if (empty) empty.remove();
+
+    const item = document.createElement('div');
+    item.className = 'coord-item';
+    item.style.setProperty('--accent', accentColor);
+    item.innerHTML =
+      '<div class="ci-header">' +
+        '<span class="ci-type">' + type + '</span>' +
+        '<span class="ci-time">' + getTimestamp() + ' &nbsp;|&nbsp; Item #' + boardItemCount + '</span>' +
+      '</div>' +
+      '<div class="ci-content">' + content + '</div>';
+    board.prepend(item);
+
+    // Also switch to intel tab to show the board
+    if (!document.getElementById('panel-intel').classList.contains('active')) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-intel').classList.add('active');
+      document.querySelectorAll('.tab-btn')[0].classList.add('active');
+    }
+
+    // Scroll to board
+    setTimeout(() => {
+      document.querySelector('.coord-board').scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, 100);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toastMsg');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3000);
+  }
+
+  // ===== SUBMIT INTELLIGENCE =====
+  function submitIntel() {
+    const checked = [];
+    ['cb1','cb2','cb3','cb4','cb5','cb6'].forEach(id => {
+      const cb = document.getElementById(id);
+      if (cb.checked) checked.push(cb.value);
+    });
+    const notes = document.getElementById('intelNotes').value.trim();
+
+    if (checked.length === 0) {
+      alert('Please select at least one intelligence item to share.');
+      return;
+    }
+
+    let content = '<strong>BGS → NCMC Intelligence Transmission:</strong><br>';
+    checked.forEach(item => { content += '• ' + item + '<br>'; });
+    if (notes) content += '<em>Notes: ' + notes + '</em>';
+
+    addToBoardAndShow('📡 INTEL SHARE — BGS', content, '#4a90c8');
+    showToast('✓ Intelligence transmitted to NCMC');
+
+    // Reset form
+    ['cb1','cb2','cb3','cb4','cb5','cb6'].forEach(id => {
+      document.getElementById(id).checked = false;
+    });
+    document.getElementById('intelNotes').value = '';
+  }
+
+  // ===== SUBMIT AC-208 REQUEST =====
+  function submitAC208Request() {
+    const priority   = document.getElementById('reqPriority').value;
+    const mission    = document.getElementById('reqMission').value;
+    const timeline   = document.getElementById('reqTimeline').value.trim();
+    const justif     = document.getElementById('reqJustification').value.trim();
+
+    if (!priority || !mission) {
+      alert('Please select a priority level and mission type.');
+      return;
+    }
+
+    let content = '<strong>AC-208 Support Request — BGS:</strong><br>';
+    content += '• Priority: <strong>' + priority + '</strong><br>';
+    content += '• Mission: ' + mission + '<br>';
+    if (timeline) content += '• Timeline: ' + timeline + '<br>';
+    if (justif)   content += '• Justification: ' + justif;
+
+    addToBoardAndShow('✈ AC-208 REQUEST — BGS', content, '#d09040');
+    showToast('✓ AC-208 request submitted to NCMC / Armed Forces');
+
+    // Show conflict warning
+    document.getElementById('conflictWarning').classList.add('visible');
+
+    // Reset form
+    document.getElementById('reqPriority').value = '';
+    document.getElementById('reqMission').value = '';
+    document.getElementById('reqTimeline').value = '';
+    document.getElementById('reqJustification').value = '';
+  }
+</script>
+
+</body>
+</html>
